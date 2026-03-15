@@ -1,0 +1,1 @@
+ALTER TABLE public.global_floor_prices ADD COLUMN marketplace_name text DEFAULT NULL;

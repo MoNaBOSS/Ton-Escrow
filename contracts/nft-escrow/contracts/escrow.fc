@@ -1,0 +1,560 @@
+#pragma version >=0.2.0;
+#include "imports/stdlib.fc";
+
+;; =====================================================
+;; CONSTANTS
+;; =====================================================
+const int STATE_READY         = 1;
+const int STATE_TRANSFERRING  = 2;
+const int STATE_COMPLETED     = 3;
+const int STATE_CANCELLED     = 4;
+
+const int OP_ACCEPT         = 0xaaaaaaa1;
+const int OP_RETRY          = 0xaaaaaaa2;
+const int OP_EMERGENCY      = 0xeeeeeeee;
+const int OP_REGISTER_NFT   = 0xbbbbbbb1;  ;; DEPRECATED — kept for layout compat
+const int OP_OWNER_RESPONSE = 0xbbbbbbb2;  ;; DEPRECATED
+const int OP_CONFIG         = 0xCCCCCCC1;
+
+const int OP_OWNERSHIP_ASSIGNED = 0x05138d91;  ;; TEP-62 new-owner callback
+const int OP_CANCEL             = 0xCCCC0001;  ;; seller cancels
+const int OP_REJECT             = 0xCCCC0002;  ;; buyer rejects directed offer
+const int OP_CLAIM              = 0xCCCC0003;  ;; seller reclaims after cancel/expire
+const int OP_EXCESSES           = 0xd53276db;  ;; TEP-62 excesses callback
+
+const int NFT_TRANSFER_OP = 0x5fcc3d14; ;; TEP-62 transfer
+
+const int MAX_NFTS           = 20;
+const int GAS_RESERVE        = 200000000; ;; 0.2 TON
+const int RESCUE_DELAY       = 604800;    ;; 7 days
+const int NFT_TRANSFER_GAS   = 70000000;  ;; 0.07 TON per NFT return
+const int MIN_RETURN_BUFFER  = 30000000;  ;; 0.03 TON minimum leftover
+
+;; =====================================================
+;; STORAGE
+;; =====================================================
+global int state;
+global slice seller;
+global slice buyer;
+global slice treasury;
+global int salt;
+
+global int price;
+global int expiration;
+global int fee_bps;
+global int backend_pubkey;
+global int deposited_count;
+global int pending_index;
+global int confirmation_bitmap;
+global int failure_bitmap;
+global cell nft_dict;
+global slice pending_nft;
+
+;; =====================================================
+;; LOAD / SAVE
+;; =====================================================
+() load_data() impure {
+    slice ds = get_data().begin_parse();
+    state    = ds~load_uint(8);
+    seller   = ds~load_msg_addr();
+    buyer    = ds~load_msg_addr();
+    treasury = ds~load_msg_addr();
+    salt     = ds~load_uint(64);
+
+    slice ds2 = ds~load_ref().begin_parse();
+    price               = ds2~load_coins();
+    expiration          = ds2~load_uint(64);
+    fee_bps             = ds2~load_uint(16);
+    backend_pubkey      = ds2~load_uint(256);
+    deposited_count     = ds2~load_uint(64);
+    pending_index       = ds2~load_uint(8);
+    confirmation_bitmap = ds2~load_uint(32);
+    failure_bitmap      = ds2~load_uint(32);
+
+    nft_dict = ds2~load_dict();
+    if (nft_dict.dict_empty?()) {
+        pending_nft = begin_cell().store_uint(0, 2).end_cell().begin_parse();
+    } else {
+        pending_nft = ds2~load_msg_addr();
+    }
+}
+
+() save_data() impure {
+    builder ref_cell = begin_cell()
+        .store_coins(price)
+        .store_uint(expiration, 64)
+        .store_uint(fee_bps, 16)
+        .store_uint(backend_pubkey, 256)
+        .store_uint(deposited_count, 64)
+        .store_uint(pending_index, 8)
+        .store_uint(confirmation_bitmap, 32)
+        .store_uint(failure_bitmap, 32);
+
+    if (nft_dict.dict_empty?() & (pending_index == 0)) {
+        ref_cell = ref_cell.store_uint(0, 1);
+    } else {
+        ref_cell = ref_cell.store_dict(nft_dict).store_slice(pending_nft);
+    }
+
+    set_data(
+        begin_cell()
+            .store_uint(state, 8)
+            .store_slice(seller)
+            .store_slice(buyer)
+            .store_slice(treasury)
+            .store_uint(salt, 64)
+            .store_ref(ref_cell.end_cell())
+        .end_cell()
+    );
+}
+
+;; =====================================================
+;; NFT TRANSFER HELPERS
+;; =====================================================
+() send_nft_transfer_to(slice nft_addr, slice new_owner, int query_id) impure {
+    cell body = begin_cell()
+        .store_uint(NFT_TRANSFER_OP, 32)
+        .store_uint(query_id, 64)
+        .store_slice(new_owner)
+        .store_slice(seller)
+        .store_uint(0, 1)
+        .store_coins(0)
+        .store_uint(0, 1)
+    .end_cell();
+
+    send_raw_message(
+        begin_cell()
+            .store_uint(0x18, 6)
+            .store_slice(nft_addr)
+            .store_coins(NFT_TRANSFER_GAS)
+            .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .store_ref(body)
+        .end_cell(),
+        1
+    );
+}
+
+() send_nft_transfer(slice nft_addr, int index) impure {
+    cell body = begin_cell()
+        .store_uint(NFT_TRANSFER_OP, 32)
+        .store_uint(index, 64)
+        .store_slice(buyer)
+        .store_slice(my_address())
+        .store_uint(0, 1)
+        .store_coins(0)
+        .store_uint(0, 1)
+    .end_cell();
+
+    send_raw_message(
+        begin_cell()
+            .store_uint(0x18, 6)
+            .store_slice(nft_addr)
+            .store_coins(10000000)
+            .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .store_ref(body)
+        .end_cell(),
+        1
+    );
+}
+
+() return_all_nfts_to_seller() impure {
+    int i = 0;
+    while (i < deposited_count) {
+        var (nft_addr, ok) = nft_dict.udict_get?(8, i);
+        if (ok) {
+            send_nft_transfer_to(nft_addr, seller, i);
+        }
+        i += 1;
+    }
+}
+
+;; =====================================================
+;; OWNERSHIP ASSIGNED
+;; =====================================================
+() handle_ownership_assigned(slice sender, slice body) impure {
+    throw_unless(600, state == STATE_READY);
+    throw_unless(601, deposited_count < MAX_NFTS);
+
+    int query_id = body~load_uint(64);
+    slice prev_owner = body~load_msg_addr();
+
+    if (slice_hash(prev_owner) != slice_hash(seller)) {
+        send_nft_transfer_to(sender, prev_owner, query_id);
+        return ();
+    }
+
+    int j = 0;
+    while (j < deposited_count) {
+        var (existing, ok) = nft_dict.udict_get?(8, j);
+        if (ok) {
+            if (slice_hash(existing) == slice_hash(sender)) {
+                return ();
+            }
+        }
+        j += 1;
+    }
+
+    nft_dict = nft_dict.udict_set(8, deposited_count, sender);
+    deposited_count += 1;
+}
+
+;; =====================================================
+;; TRANSFERS / FINALIZATION
+;; =====================================================
+() start_transfers() impure {
+    state = STATE_TRANSFERRING;
+    confirmation_bitmap = 0;
+    failure_bitmap = 0;
+
+    int i = 0;
+    while (i < deposited_count) {
+        var (nft_addr, ok) = nft_dict.udict_get?(8, i);
+        throw_unless(200, ok);
+        send_nft_transfer(nft_addr, i);
+        i += 1;
+    }
+}
+
+() finalize_if_done() impure {
+    int full_mask = (1 << deposited_count) - 1;
+    if ((confirmation_bitmap == full_mask) & (failure_bitmap == 0)) {
+        int fee = (price * fee_bps) / 10000;
+        int seller_amount = price - fee;
+
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(treasury)
+                .store_coins(fee)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            1
+        );
+
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(seller)
+                .store_coins(seller_amount)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            1
+        );
+
+        state = STATE_COMPLETED;
+
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(buyer)
+                .store_coins(0)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            128
+        );
+    }
+}
+
+() handle_success(int index) impure {
+    confirmation_bitmap |= (1 << index);
+    finalize_if_done();
+}
+
+() handle_bounce(int index) impure {
+    failure_bitmap |= (1 << index);
+}
+
+() retry_failed() impure {
+    throw_unless(300, state == STATE_TRANSFERRING);
+    throw_unless(301, failure_bitmap != 0);
+
+    int i = 0;
+    while (i < deposited_count) {
+        if ((failure_bitmap & (1 << i)) != 0) {
+            var (nft_addr, ok) = nft_dict.udict_get?(8, i);
+            throw_unless(302, ok);
+            send_nft_transfer(nft_addr, i);
+        }
+        i += 1;
+    }
+    failure_bitmap = 0;
+}
+
+;; =====================================================
+;; ACCEPT
+;; =====================================================
+() verify_accept_signature(slice body) impure {
+    slice sig = body~load_bits(512);
+    int tier = body~load_uint(8);
+    cell payload = begin_cell()
+        .store_slice(seller)
+        .store_uint(tier, 8)
+    .end_cell();
+    throw_unless(701, check_signature(cell_hash(payload), sig, backend_pubkey));
+}
+
+() accept_payment(int msg_value, slice sender, slice body) impure {
+    verify_accept_signature(body);
+
+    throw_unless(110, state == STATE_READY);
+    throw_unless(111, now() <= expiration);
+    throw_unless(113, deposited_count > 0);
+
+    int required = price + GAS_RESERVE;
+    throw_unless(112, msg_value >= required);
+
+    if (buyer.slice_bits() > 2) {
+        throw_unless(114, slice_hash(sender) == slice_hash(buyer));
+    }
+
+    buyer = sender;
+
+    int excess = msg_value - required;
+    if (excess > 0) {
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(sender)
+                .store_coins(excess)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            1
+        );
+    }
+
+    start_transfers();
+}
+
+;; =====================================================
+;; EMERGENCY
+;; =====================================================
+() emergency_rescue(slice sender) impure {
+    throw_unless(500, state == STATE_TRANSFERRING);
+    throw_unless(501, failure_bitmap != 0);
+    throw_unless(502, now() > expiration + RESCUE_DELAY);
+
+    if (buyer.slice_empty?() == 0) {
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(buyer)
+                .store_coins(price)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            1
+        );
+    }
+    state = STATE_CANCELLED;
+}
+
+;; =====================================================
+;; CANCEL / REJECT / CLAIM
+;; =====================================================
+() handle_cancel(slice sender) impure {
+    throw_unless(700, slice_hash(sender) == slice_hash(seller));
+    throw_unless(701, state == STATE_READY);
+
+    if (deposited_count > 0) {
+        return_all_nfts_to_seller();
+    }
+    state = STATE_CANCELLED;
+}
+
+() handle_reject(slice sender) impure {
+    throw_unless(710, buyer.slice_bits() > 2);
+    throw_unless(711, slice_hash(sender) == slice_hash(buyer));
+    throw_unless(712, state == STATE_READY);
+
+    if (deposited_count > 0) {
+        return_all_nfts_to_seller();
+    }
+    state = STATE_CANCELLED;
+}
+
+() handle_claim(slice sender) impure {
+    throw_unless(720, slice_hash(sender) == slice_hash(seller));
+    throw_unless(721, deposited_count > 0);
+
+    int allowed = 0;
+    if (state == STATE_CANCELLED) {
+        allowed = 1;
+    }
+    if ((state == STATE_READY) & (expiration > 0) & (now() > expiration)) {
+        allowed = 1;
+    }
+    throw_unless(722, allowed);
+
+    return_all_nfts_to_seller();
+    state = STATE_CANCELLED;
+}
+
+;; =====================================================
+;; GETTERS
+;; =====================================================
+(int) get_state() method_id {
+    load_data();
+    return state;
+}
+
+(slice) get_buyer() method_id {
+    load_data();
+    return buyer;
+}
+
+(int) get_price() method_id {
+    load_data();
+    return price;
+}
+
+(int) get_expiration() method_id {
+    load_data();
+    return expiration;
+}
+
+(int, int) get_bitmaps() method_id {
+    load_data();
+    return (confirmation_bitmap, failure_bitmap);
+}
+
+(int) get_deposited() method_id {
+    load_data();
+    return deposited_count;
+}
+
+(int) get_nonce() method_id {
+    load_data();
+    return deposited_count;
+}
+
+(int) get_salt() method_id {
+    load_data();
+    return salt;
+}
+
+(int) get_version() method_id {
+    return 4;
+}
+
+(int, slice, slice, slice, int, int, int, int, int, int) get_config() method_id {
+    load_data();
+    return (
+        state,
+        seller,
+        buyer,
+        treasury,
+        price,
+        expiration,
+        fee_bps,
+        backend_pubkey,
+        salt,
+        deposited_count
+    );
+}
+
+;; =====================================================
+;; ENTRYPOINT
+;; =====================================================
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    if (in_msg_body.slice_empty?()) {
+        return ();
+    }
+
+    load_data();
+
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    slice sender = cs~load_msg_addr();
+    int op = in_msg_body~load_uint(32);
+
+    if (op == OP_CONFIG) {
+        throw_unless(402, price == 0);
+
+        price = in_msg_body~load_coins();
+        expiration = in_msg_body~load_uint(64);
+        fee_bps = in_msg_body~load_uint(16);
+        backend_pubkey = in_msg_body~load_uint(256);
+
+        if (in_msg_body.slice_bits() >= 2) {
+            buyer = in_msg_body~load_msg_addr();
+        }
+
+        save_data();
+
+        send_raw_message(
+            begin_cell()
+                .store_uint(0x18, 6)
+                .store_slice(seller)
+                .store_coins(0)
+                .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .end_cell(),
+            64
+        );
+        return ();
+    }
+
+    if (op == OP_OWNERSHIP_ASSIGNED) {
+        handle_ownership_assigned(sender, in_msg_body);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_CANCEL) {
+        handle_cancel(sender);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_REJECT) {
+        handle_reject(sender);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_CLAIM) {
+        handle_claim(sender);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_ACCEPT) {
+        accept_payment(msg_value, sender, in_msg_body);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_RETRY) {
+        retry_failed();
+        save_data();
+        return ();
+    }
+
+    if (op == OP_EMERGENCY) {
+        emergency_rescue(sender);
+        save_data();
+        return ();
+    }
+
+    if (op == OP_EXCESSES) {
+        int query_id = in_msg_body~load_uint(64);
+        handle_success(query_id);
+        save_data();
+        return ();
+    }
+
+    if ((flags & 1) != 0) {
+        if (op == 0xffffffff) {
+            if (in_msg_body.slice_bits() >= 96) {
+                int bounced_op = in_msg_body~load_uint(32);
+                if (bounced_op == NFT_TRANSFER_OP) {
+                    int query_id2 = in_msg_body~load_uint(64);
+                    handle_bounce(query_id2);
+                    save_data();
+                    return ();
+                }
+            }
+        }
+        return ();
+    }
+
+    return ();
+}

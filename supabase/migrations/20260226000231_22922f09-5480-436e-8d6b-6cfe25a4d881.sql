@@ -1,0 +1,1 @@
+ALTER TABLE public.goodies_action_queue ADD COLUMN retry_count integer NOT NULL DEFAULT 0;

@@ -1,0 +1,1 @@
+ALTER TABLE public.global_floor_prices ADD COLUMN previous_floor_price_ton numeric DEFAULT NULL;

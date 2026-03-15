@@ -1,0 +1,922 @@
+"Asm.fif" include
+// automatically generated from `contracts/escrow.fc` incl:`contracts/imports/stdlib.fc` 
+PROGRAM{
+  DECLPROC ~load_bool
+  DECLPROC store_bool
+  DECLPROC store_address_none
+  DECLPROC is_address_none
+  DECLPROC store_msg_flags_and_address_none
+  DECLPROC ~load_msg_flags
+  DECLPROC is_bounced
+  DECLPROC ~skip_bounced_prefix
+  DECLPROC store_statinit_ref_and_body_ref
+  DECLPROC store_only_body_ref
+  DECLPROC store_prefix_only_body
+  DECLPROC ~retrieve_fwd_fee
+  DECLPROC ~load_op
+  DECLPROC ~skip_op
+  DECLPROC store_op
+  DECLPROC ~load_query_id
+  DECLPROC ~skip_query_id
+  DECLPROC store_query_id
+  DECLPROC ~load_op_and_query_id
+  DECLPROC ~set_token_snake_metadata_entry
+  DECLPROC create_token_onchain_metadata
+  DECLPROC load_data
+  DECLPROC save_data
+  DECLPROC send_nft_transfer_to
+  DECLPROC return_all_nfts_to_seller
+  DECLPROC handle_ownership_assigned
+  DECLPROC send_nft_transfer
+  DECLPROC start_transfers
+  DECLPROC finalize_if_done
+  DECLPROC handle_success
+  DECLPROC handle_bounce
+  DECLPROC retry_failed
+  DECLPROC verify_accept_signature
+  DECLPROC accept_payment
+  DECLPROC emergency_rescue
+  DECLPROC handle_cancel
+  DECLPROC handle_reject
+  DECLPROC handle_claim
+  86957 DECLMETHOD get_state
+  78660 DECLMETHOD get_buyer
+  108963 DECLMETHOD get_price
+  108405 DECLMETHOD get_expiration
+  111046 DECLMETHOD get_bitmaps
+  90219 DECLMETHOD get_deposited
+  116192 DECLMETHOD get_nonce
+  112205 DECLMETHOD get_salt
+  82320 DECLMETHOD get_version
+  DECLPROC recv_internal
+  DECLGLOBVAR state
+  DECLGLOBVAR seller
+  DECLGLOBVAR buyer
+  DECLGLOBVAR treasury
+  DECLGLOBVAR salt
+  DECLGLOBVAR price
+  DECLGLOBVAR expiration
+  DECLGLOBVAR fee_bps
+  DECLGLOBVAR backend_pubkey
+  DECLGLOBVAR deposited_count
+  DECLGLOBVAR pending_index
+  DECLGLOBVAR confirmation_bitmap
+  DECLGLOBVAR failure_bitmap
+  DECLGLOBVAR nft_dict
+  DECLGLOBVAR pending_nft
+  ~load_bool PROCINLINE:<{
+    1 LDI
+    SWAP
+  }>
+  store_bool PROCINLINE:<{
+    SWAP
+    1 STI
+  }>
+  store_address_none PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    2 STU
+  }>
+  is_address_none PROCINLINE:<{
+    2 PLDU
+    0 EQINT
+  }>
+  store_msg_flags_and_address_none PROCINLINE:<{
+    SWAP
+    6 STU
+  }>
+  ~load_msg_flags PROCINLINE:<{
+    4 LDU
+    SWAP
+  }>
+  is_bounced PROCINLINE:<{
+    1 PUSHINT
+    AND
+    1 EQINT
+  }>
+  ~skip_bounced_prefix PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_statinit_ref_and_body_ref PROCINLINE:<{
+    7 PUSHINT
+    s0 s3 XCHG2
+    108 STU
+    STREF
+    STREF
+  }>
+  store_only_body_ref PROCINLINE:<{
+    1 PUSHINT
+    ROT
+    107 STU
+    STREF
+  }>
+  store_prefix_only_body PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    107 STU
+  }>
+  ~retrieve_fwd_fee PROCINLINE:<{
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    SKIPDICT
+    LDVARUINT16
+    NIP
+    LDVARUINT16
+    SWAP
+  }>
+  ~load_op PROCINLINE:<{
+    32 LDU
+    SWAP
+  }>
+  ~skip_op PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_op PROCINLINE:<{
+    SWAP
+    32 STU
+  }>
+  ~load_query_id PROCINLINE:<{
+    64 LDU
+    SWAP
+  }>
+  ~skip_query_id PROCINLINE:<{
+    64 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_query_id PROCINLINE:<{
+    SWAP
+    64 STU
+  }>
+  ~load_op_and_query_id PROCINLINE:<{
+    ~load_op INLINECALLDICT
+    SWAP
+    ~load_query_id INLINECALLDICT
+    s1 s2 XCHG
+  }>
+  ~set_token_snake_metadata_entry PROC:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    SWAP
+    STSLICER
+    ENDC
+    s0 s2 XCHG
+    8 PUSHPOW2
+    DICTUSETREF
+  }>
+  create_token_onchain_metadata PROCINLINE:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    STDICT
+    ENDC
+  }>
+  load_data PROC:<{
+    c4 PUSH
+    CTOS
+    8 LDU
+    SWAP
+    state SETGLOB
+    LDMSGADDR
+    SWAP
+    seller SETGLOB
+    LDMSGADDR
+    SWAP
+    buyer SETGLOB
+    LDMSGADDR
+    SWAP
+    treasury SETGLOB
+    64 LDU
+    SWAP
+    salt SETGLOB
+    LDREF
+    DROP
+    CTOS
+    LDVARUINT16
+    SWAP
+    price SETGLOB
+    64 LDU
+    SWAP
+    expiration SETGLOB
+    16 LDU
+    SWAP
+    fee_bps SETGLOB
+    256 LDU
+    SWAP
+    backend_pubkey SETGLOB
+    64 LDU
+    SWAP
+    deposited_count SETGLOB
+    8 LDU
+    SWAP
+    pending_index SETGLOB
+    32 LDU
+    SWAP
+    confirmation_bitmap SETGLOB
+    32 LDU
+    SWAP
+    failure_bitmap SETGLOB
+    LDDICT
+    SWAP
+    nft_dict SETGLOB
+    nft_dict GETGLOB
+    DICTEMPTY
+    IF:<{
+      DROP
+      0 PUSHINT
+      NEWC
+      2 STU
+      ENDC
+      CTOS
+      pending_nft SETGLOB
+    }>ELSE<{
+      LDMSGADDR
+      DROP
+      pending_nft SETGLOB
+    }>
+  }>
+  save_data PROC:<{
+    failure_bitmap GETGLOB
+    confirmation_bitmap GETGLOB
+    pending_index GETGLOB
+    deposited_count GETGLOB
+    backend_pubkey GETGLOB
+    fee_bps GETGLOB
+    expiration GETGLOB
+    NEWC
+    price GETGLOB
+    STVARUINT16
+    64 STU
+    16 STU
+    256 STU
+    64 STU
+    8 STU
+    32 STU
+    32 STU
+    nft_dict GETGLOB
+    DICTEMPTY
+    pending_index GETGLOB
+    0 EQINT
+    AND
+    IF:<{
+      0 PUSHINT
+      SWAP
+      1 STU
+    }>ELSE<{
+      nft_dict GETGLOB
+      SWAP
+      STDICT
+      pending_nft GETGLOB
+      STSLICER
+    }>
+    ENDC
+    salt GETGLOB
+    state GETGLOB
+    NEWC
+    8 STU
+    seller GETGLOB
+    STSLICER
+    buyer GETGLOB
+    STSLICER
+    treasury GETGLOB
+    STSLICER
+    64 STU
+    STREF
+    ENDC
+    c4 POP
+  }>
+  send_nft_transfer_to PROC:<{
+    0 PUSHINT
+    DUP
+    1607220500 PUSHINT
+    NEWC
+    32 STU
+    s1 s3 XCHG
+    64 STU
+    s0 s3 XCHG2
+    STSLICER
+    seller GETGLOB
+    STSLICER
+    1 STU
+    OVER
+    STVARUINT16
+    1 STU
+    ENDC
+    1 PUSHINT
+    24 PUSHINT
+    NEWC
+    6 STU
+    s0 s3 XCHG2
+    STSLICER
+    70000000 PUSHINT
+    STVARUINT16
+    s1 s2 XCHG
+    107 STU
+    STREF
+    ENDC
+    1 PUSHINT
+    SENDRAWMSG
+  }>
+  return_all_nfts_to_seller PROC:<{
+    deposited_count GETGLOB
+    70000000 PUSHINT
+    MUL
+    30000000 PUSHINT
+    ADD
+    BALANCE
+    FIRST
+    SWAP
+    GEQ
+    530 THROWIFNOT
+    0 PUSHINT
+    WHILE:<{
+      deposited_count GETGLOB
+      s1 s(-1) PUXC
+      LESS
+    }>DO<{
+      nft_dict GETGLOB
+      s1 s(-1) PUXC
+      8 PUSHINT
+      DICTUGET
+      NULLSWAPIFNOT
+      IF:<{
+        seller GETGLOB
+        s2 PUSH
+        send_nft_transfer_to CALLDICT
+      }>ELSE<{
+        DROP
+      }>
+      INC
+    }>
+    DROP
+  }>
+  handle_ownership_assigned PROC:<{
+    c2 SAVE
+    SAMEALTSAVE
+    state GETGLOB
+    1 EQINT
+    600 THROWIFNOT
+    deposited_count GETGLOB
+    20 LESSINT
+    601 THROWIFNOT
+    64 LDU
+    LDMSGADDR
+    DROP
+    DUP
+    HASHSU
+    seller GETGLOB
+    HASHSU
+    NEQ
+    IFJMP:<{
+      SWAP
+      send_nft_transfer_to CALLDICT
+    }>
+    2DROP
+    0 PUSHINT
+    WHILE:<{
+      deposited_count GETGLOB
+      s1 s(-1) PUXC
+      LESS
+    }>DO<{
+      nft_dict GETGLOB
+      s1 s(-1) PUXC
+      8 PUSHINT
+      DICTUGET
+      NULLSWAPIFNOT
+      IF:<{
+        HASHSU
+        s2 PUSH
+        HASHSU
+        EQUAL
+        IFJMP:<{
+          2DROP
+          RETALT
+        }>
+      }>ELSE<{
+        DROP
+      }>
+      INC
+    }>
+    DROP
+    deposited_count GETGLOB
+    nft_dict GETGLOB
+    8 PUSHINT
+    DICTUSET
+    nft_dict SETGLOB
+    deposited_count GETGLOB
+    INC
+    deposited_count SETGLOB
+  }>
+  send_nft_transfer PROC:<{
+    0 PUSHINT
+    DUP
+    1607220500 PUSHINT
+    NEWC
+    32 STU
+    s1 s3 XCHG
+    64 STU
+    buyer GETGLOB
+    STSLICER
+    buyer GETGLOB
+    STSLICER
+    s1 s2 XCHG
+    1 STU
+    OVER
+    STVARUINT16
+    1 STU
+    ENDC
+    1 PUSHINT
+    24 PUSHINT
+    NEWC
+    6 STU
+    s0 s3 XCHG2
+    STSLICER
+    10000000 PUSHINT
+    STVARUINT16
+    s1 s2 XCHG
+    107 STU
+    STREF
+    ENDC
+    1 PUSHINT
+    SENDRAWMSG
+  }>
+  start_transfers PROC:<{
+    2 PUSHINT
+    state SETGLOB
+    0 PUSHINT
+    WHILE:<{
+      deposited_count GETGLOB
+      s1 s(-1) PUXC
+      LESS
+    }>DO<{
+      nft_dict GETGLOB
+      s1 s(-1) PUXC
+      8 PUSHINT
+      DICTUGET
+      NULLSWAPIFNOT
+      200 THROWIFNOT
+      OVER
+      send_nft_transfer CALLDICT
+      INC
+    }>
+    DROP
+  }>
+  finalize_if_done PROC:<{
+    deposited_count GETGLOB
+    POW2
+    DEC
+    confirmation_bitmap GETGLOB
+    SWAP
+    EQUAL
+    failure_bitmap GETGLOB
+    0 EQINT
+    AND
+    IF:<{
+      price GETGLOB
+      fee_bps GETGLOB
+      MUL
+      10000 PUSHINT
+      DIV
+      price GETGLOB
+      OVER
+      SUB
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      treasury GETGLOB
+      STSLICER
+      s0 s3 XCHG2
+      STVARUINT16
+      s1 s2 XCHG
+      107 STU
+      ENDC
+      1 PUSHINT
+      SENDRAWMSG
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      seller GETGLOB
+      STSLICER
+      ROT
+      STVARUINT16
+      107 STU
+      ENDC
+      1 PUSHINT
+      SENDRAWMSG
+      3 PUSHINT
+      state SETGLOB
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      treasury GETGLOB
+      STSLICER
+      OVER
+      STVARUINT16
+      107 STU
+      ENDC
+      7 PUSHPOW2
+      SENDRAWMSG
+    }>
+  }>
+  handle_success PROC:<{
+    confirmation_bitmap GETGLOB
+    SWAP
+    POW2
+    OR
+    confirmation_bitmap SETGLOB
+    finalize_if_done CALLDICT
+  }>
+  handle_bounce PROC:<{
+    failure_bitmap GETGLOB
+    SWAP
+    POW2
+    OR
+    failure_bitmap SETGLOB
+  }>
+  retry_failed PROC:<{
+    state GETGLOB
+    2 EQINT
+    300 THROWIFNOT
+    failure_bitmap GETGLOB
+    0 NEQINT
+    301 THROWIFNOT
+    0 PUSHINT
+    WHILE:<{
+      deposited_count GETGLOB
+      s1 s(-1) PUXC
+      LESS
+    }>DO<{
+      failure_bitmap GETGLOB
+      OVER
+      POW2
+      AND
+      0 NEQINT
+      IF:<{
+        nft_dict GETGLOB
+        s1 s(-1) PUXC
+        8 PUSHINT
+        DICTUGET
+        NULLSWAPIFNOT
+        302 THROWIFNOT
+        OVER
+        send_nft_transfer CALLDICT
+      }>
+      INC
+    }>
+    DROP
+    0 PUSHINT
+    failure_bitmap SETGLOB
+  }>
+  verify_accept_signature PROC:<{
+    9 PUSHPOW2
+    LDSLICEX
+    8 LDU
+    DROP
+    NEWC
+    seller GETGLOB
+    STSLICER
+    8 STU
+    ENDC
+    HASHCU
+    backend_pubkey GETGLOB
+    s1 s2 XCHG
+    CHKSIGNU
+    701 THROWIFNOT
+  }>
+  accept_payment PROC:<{
+    verify_accept_signature CALLDICT
+    state GETGLOB
+    1 EQINT
+    110 THROWIFNOT
+    NOW
+    expiration GETGLOB
+    LEQ
+    111 THROWIFNOT
+    deposited_count GETGLOB
+    0 GTINT
+    113 THROWIFNOT
+    price GETGLOB
+    200000000 PUSHINT
+    ADD
+    s2 s0 PUSH2
+    GEQ
+    112 THROWIFNOT
+    buyer GETGLOB
+    SBITS
+    2 GTINT
+    IF:<{
+      OVER
+      HASHSU
+      buyer GETGLOB
+      HASHSU
+      EQUAL
+      114 THROWIFNOT
+    }>
+    OVER
+    buyer SETGLOB
+    2 PUSHINT
+    state SETGLOB
+    s1 s2 XCHG
+    SUB
+    DUP
+    0 GTINT
+    IF:<{
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      s0 s3 XCHG2
+      STSLICER
+      SWAP
+      STVARUINT16
+      107 STU
+      ENDC
+      1 PUSHINT
+      SENDRAWMSG
+    }>ELSE<{
+      2DROP
+    }>
+    start_transfers CALLDICT
+  }>
+  emergency_rescue PROC:<{
+    DROP
+    state GETGLOB
+    2 EQINT
+    500 THROWIFNOT
+    failure_bitmap GETGLOB
+    0 NEQINT
+    501 THROWIFNOT
+    NOW
+    expiration GETGLOB
+    604800 PUSHINT
+    ADD
+    GREATER
+    502 THROWIFNOT
+    buyer GETGLOB
+    SEMPTY
+    0 EQINT
+    IF:<{
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      buyer GETGLOB
+      STSLICER
+      price GETGLOB
+      STVARUINT16
+      107 STU
+      ENDC
+      1 PUSHINT
+      SENDRAWMSG
+    }>
+    4 PUSHINT
+    state SETGLOB
+  }>
+  handle_cancel PROC:<{
+    HASHSU
+    seller GETGLOB
+    HASHSU
+    EQUAL
+    700 THROWIFNOT
+    state GETGLOB
+    1 EQINT
+    701 THROWIFNOT
+    deposited_count GETGLOB
+    0 GTINT
+    IF:<{
+      return_all_nfts_to_seller CALLDICT
+    }>
+    4 PUSHINT
+    state SETGLOB
+  }>
+  handle_reject PROC:<{
+    buyer GETGLOB
+    SBITS
+    2 GTINT
+    710 THROWIFNOT
+    HASHSU
+    buyer GETGLOB
+    HASHSU
+    EQUAL
+    711 THROWIFNOT
+    state GETGLOB
+    1 EQINT
+    712 THROWIFNOT
+    deposited_count GETGLOB
+    0 GTINT
+    IF:<{
+      return_all_nfts_to_seller CALLDICT
+    }>
+    4 PUSHINT
+    state SETGLOB
+  }>
+  handle_claim PROC:<{
+    HASHSU
+    seller GETGLOB
+    HASHSU
+    EQUAL
+    720 THROWIFNOT
+    deposited_count GETGLOB
+    0 GTINT
+    721 THROWIFNOT
+    0 PUSHINT
+    state GETGLOB
+    4 EQINT
+    IF:<{
+      DROP
+      1 PUSHINT
+    }>
+    state GETGLOB
+    1 EQINT
+    expiration GETGLOB
+    0 GTINT
+    AND
+    NOW
+    expiration GETGLOB
+    GREATER
+    AND
+    IF:<{
+      DROP
+      1 PUSHINT
+    }>
+    722 THROWIFNOT
+    return_all_nfts_to_seller CALLDICT
+    4 PUSHINT
+    state SETGLOB
+  }>
+  get_state PROC:<{
+    load_data CALLDICT
+    state GETGLOB
+  }>
+  get_buyer PROC:<{
+    load_data CALLDICT
+    buyer GETGLOB
+  }>
+  get_price PROC:<{
+    load_data CALLDICT
+    price GETGLOB
+  }>
+  get_expiration PROC:<{
+    load_data CALLDICT
+    expiration GETGLOB
+  }>
+  get_bitmaps PROC:<{
+    load_data CALLDICT
+    confirmation_bitmap GETGLOB
+    failure_bitmap GETGLOB
+  }>
+  get_deposited PROC:<{
+    load_data CALLDICT
+    deposited_count GETGLOB
+  }>
+  get_nonce PROC:<{
+    load_data CALLDICT
+    deposited_count GETGLOB
+  }>
+  get_salt PROC:<{
+    load_data CALLDICT
+    salt GETGLOB
+  }>
+  get_version PROC:<{
+    2 PUSHINT
+  }>
+  recv_internal PROC:<{
+    DUP
+    SEMPTY
+    IFJMP:<{
+      3 BLKDROP
+    }>
+    load_data CALLDICT
+    SWAP
+    CTOS
+    4 LDU
+    NIP
+    LDMSGADDR
+    DROP
+    SWAP
+    32 LDU
+    OVER
+    3435973825 PUSHINT
+    EQUAL
+    IFJMP:<{
+      3 1 BLKDROP2
+      price GETGLOB
+      0 EQINT
+      402 THROWIFNOT
+      LDVARUINT16
+      SWAP
+      price SETGLOB
+      64 LDU
+      SWAP
+      expiration SETGLOB
+      16 LDU
+      SWAP
+      fee_bps SETGLOB
+      256 LDU
+      SWAP
+      backend_pubkey SETGLOB
+      DUP
+      SBITS
+      1 GTINT
+      IF:<{
+        LDMSGADDR
+        DROP
+        buyer SETGLOB
+      }>ELSE<{
+        DROP
+      }>
+      save_data CALLDICT
+      0 PUSHINT
+      24 PUSHINT
+      NEWC
+      6 STU
+      seller GETGLOB
+      STSLICER
+      OVER
+      STVARUINT16
+      107 STU
+      ENDC
+      64 PUSHINT
+      SENDRAWMSG
+    }>
+    OVER
+    85167505 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      1 2 BLKDROP2
+      handle_ownership_assigned CALLDICT
+      save_data CALLDICT
+    }>
+    OVER
+    3435921409 PUSHINT
+    EQUAL
+    IFJMP:<{
+      s2 s3 XCHG
+      3 BLKDROP
+      handle_cancel CALLDICT
+      save_data CALLDICT
+    }>
+    OVER
+    3435921410 PUSHINT
+    EQUAL
+    IFJMP:<{
+      s2 s3 XCHG
+      3 BLKDROP
+      handle_reject CALLDICT
+      save_data CALLDICT
+    }>
+    OVER
+    3435921411 PUSHINT
+    EQUAL
+    IFJMP:<{
+      s2 s3 XCHG
+      3 BLKDROP
+      handle_claim CALLDICT
+      save_data CALLDICT
+    }>
+    OVER
+    2863311521 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      accept_payment CALLDICT
+      save_data CALLDICT
+    }>
+    OVER
+    2863311522 PUSHINT
+    EQUAL
+    IFJMP:<{
+      4 BLKDROP
+      retry_failed CALLDICT
+      save_data CALLDICT
+    }>
+    SWAP
+    4008636142 PUSHINT
+    EQUAL
+    IFJMP:<{
+      DROP
+      NIP
+      emergency_rescue CALLDICT
+      save_data CALLDICT
+    }>
+    NIP
+    64 LDU
+    DROP
+    SWAP
+    0 EQINT
+    IF:<{
+      handle_success CALLDICT
+    }>ELSE<{
+      handle_bounce CALLDICT
+    }>
+    save_data CALLDICT
+  }>
+}END>c

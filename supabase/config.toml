@@ -1,0 +1,52 @@
+project_id = "bhpptvohhojwmugsrmzn"
+
+[functions.telegram-auth]
+verify_jwt = false
+
+[functions.goodies-api]
+verify_jwt = false
+
+[functions.goodies-oauth]
+verify_jwt = false
+
+[functions.telegram-bot-webhook]
+verify_jwt = false
+
+[functions.setup-telegram-webhook]
+verify_jwt = false
+
+[functions.verify-subscription-payment]
+verify_jwt = false
+
+[functions.renewal-check]
+verify_jwt = false
+
+[functions.getgems-api]
+verify_jwt = false
+
+[functions.daily-floor-sync]
+verify_jwt = false
+
+[functions.referral-api]
+verify_jwt = false
+
+[functions.passkey-api]
+verify_jwt = false
+
+[functions.escrow-api]
+verify_jwt = false
+
+[functions.escrow-cleanup]
+verify_jwt = false
+
+[functions.escrow-sign]
+verify_jwt = false
+
+[functions.admin-api]
+verify_jwt = false
+
+[functions.verify-email]
+verify_jwt = false
+
+[functions.process-email-queue]
+verify_jwt = false

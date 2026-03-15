@@ -1,0 +1,555 @@
+"Asm.fif" include
+// automatically generated from `contracts/factory.fc` incl:`contracts/imports/stdlib.fc` 
+PROGRAM{
+  DECLPROC ~load_bool
+  DECLPROC store_bool
+  DECLPROC store_address_none
+  DECLPROC is_address_none
+  DECLPROC store_msg_flags_and_address_none
+  DECLPROC ~load_msg_flags
+  DECLPROC is_bounced
+  DECLPROC ~skip_bounced_prefix
+  DECLPROC store_statinit_ref_and_body_ref
+  DECLPROC store_only_body_ref
+  DECLPROC store_prefix_only_body
+  DECLPROC ~retrieve_fwd_fee
+  DECLPROC ~load_op
+  DECLPROC ~skip_op
+  DECLPROC store_op
+  DECLPROC ~load_query_id
+  DECLPROC ~skip_query_id
+  DECLPROC store_query_id
+  DECLPROC ~load_op_and_query_id
+  DECLPROC ~set_token_snake_metadata_entry
+  DECLPROC create_token_onchain_metadata
+  DECLPROC load_data
+  DECLPROC save_data
+  DECLPROC recv_external
+  DECLPROC recv_internal
+  103199 DECLMETHOD get_escrow_address
+  124003 DECLMETHOD get_upgrade_status
+  DECLGLOBVAR owner
+  DECLGLOBVAR treasury
+  DECLGLOBVAR backend_pubkey
+  DECLGLOBVAR escrow_code
+  DECLGLOBVAR escrow_code_hash
+  DECLGLOBVAR used_salts_dict
+  DECLGLOBVAR pending_code
+  DECLGLOBVAR pending_code_hash
+  DECLGLOBVAR upgrade_time
+  ~load_bool PROCINLINE:<{
+    1 LDI
+    SWAP
+  }>
+  store_bool PROCINLINE:<{
+    SWAP
+    1 STI
+  }>
+  store_address_none PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    2 STU
+  }>
+  is_address_none PROCINLINE:<{
+    2 PLDU
+    0 EQINT
+  }>
+  store_msg_flags_and_address_none PROCINLINE:<{
+    SWAP
+    6 STU
+  }>
+  ~load_msg_flags PROCINLINE:<{
+    4 LDU
+    SWAP
+  }>
+  is_bounced PROCINLINE:<{
+    1 PUSHINT
+    AND
+    1 EQINT
+  }>
+  ~skip_bounced_prefix PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_statinit_ref_and_body_ref PROCINLINE:<{
+    7 PUSHINT
+    s0 s3 XCHG2
+    108 STU
+    STREF
+    STREF
+  }>
+  store_only_body_ref PROCINLINE:<{
+    1 PUSHINT
+    ROT
+    107 STU
+    STREF
+  }>
+  store_prefix_only_body PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    107 STU
+  }>
+  ~retrieve_fwd_fee PROCINLINE:<{
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    SKIPDICT
+    LDVARUINT16
+    NIP
+    LDVARUINT16
+    SWAP
+  }>
+  ~load_op PROCINLINE:<{
+    32 LDU
+    SWAP
+  }>
+  ~skip_op PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_op PROCINLINE:<{
+    SWAP
+    32 STU
+  }>
+  ~load_query_id PROCINLINE:<{
+    64 LDU
+    SWAP
+  }>
+  ~skip_query_id PROCINLINE:<{
+    64 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_query_id PROCINLINE:<{
+    SWAP
+    64 STU
+  }>
+  ~load_op_and_query_id PROCINLINE:<{
+    ~load_op INLINECALLDICT
+    SWAP
+    ~load_query_id INLINECALLDICT
+    s1 s2 XCHG
+  }>
+  ~set_token_snake_metadata_entry PROC:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    SWAP
+    STSLICER
+    ENDC
+    s0 s2 XCHG
+    8 PUSHPOW2
+    DICTUSETREF
+  }>
+  create_token_onchain_metadata PROCINLINE:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    STDICT
+    ENDC
+  }>
+  load_data PROC:<{
+    c4 PUSH
+    CTOS
+    LDMSGADDR
+    SWAP
+    owner SETGLOB
+    LDMSGADDR
+    SWAP
+    treasury SETGLOB
+    256 LDU
+    SWAP
+    backend_pubkey SETGLOB
+    LDREF
+    SWAP
+    escrow_code SETGLOB
+    LDREF
+    DROP
+    CTOS
+    256 LDU
+    SWAP
+    escrow_code_hash SETGLOB
+    LDDICT
+    SWAP
+    used_salts_dict SETGLOB
+    LDREF
+    SWAP
+    pending_code SETGLOB
+    256 LDU
+    SWAP
+    pending_code_hash SETGLOB
+    64 LDU
+    DROP
+    upgrade_time SETGLOB
+  }>
+  save_data PROC:<{
+    upgrade_time GETGLOB
+    pending_code_hash GETGLOB
+    pending_code GETGLOB
+    used_salts_dict GETGLOB
+    escrow_code_hash GETGLOB
+    NEWC
+    256 STU
+    STDICT
+    STREF
+    256 STU
+    64 STU
+    ENDC
+    escrow_code GETGLOB
+    backend_pubkey GETGLOB
+    NEWC
+    owner GETGLOB
+    STSLICER
+    treasury GETGLOB
+    STSLICER
+    256 STU
+    STREF
+    STREF
+    ENDC
+    c4 POP
+  }>
+  recv_external PROC:<{
+    c4 PUSH
+    CTOS
+    SEMPTY
+    IF:<{
+      LDMSGADDR
+      LDMSGADDR
+      256 LDU
+      LDREF
+      DROP
+      s0 s3 XCHG
+      owner SETGLOB
+      SWAP
+      treasury SETGLOB
+      backend_pubkey SETGLOB
+      DUP
+      escrow_code SETGLOB
+      HASHCU
+      escrow_code_hash SETGLOB
+      PUSHNULL
+      used_salts_dict SETGLOB
+      NEWC
+      ENDC
+      pending_code SETGLOB
+      0 PUSHINT
+      pending_code_hash SETGLOB
+      0 PUSHINT
+      upgrade_time SETGLOB
+      3000 PUSHINT
+      treasury GETGLOB
+      HASHSU
+      0 NEQINT
+      THROWANYIFNOT
+      save_data CALLDICT
+    }>ELSE<{
+      DROP
+    }>
+  }>
+  recv_internal PROC:<{
+    s2 POP
+    OVER
+    SEMPTY
+    IFJMP:<{
+      2DROP
+    }>
+    load_data CALLDICT
+    CTOS
+    4 LDU
+    NIP
+    LDMSGADDR
+    DROP
+    SWAP
+    32 LDU
+    OVER
+    572662306 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      64 LDU
+      9 PUSHPOW2
+      LDSLICEX
+      LDVARUINT16
+      64 LDU
+      8 LDU
+      256 LDU
+      DROP
+      backend_pubkey GETGLOB
+      EQUAL
+      703 THROWIFNOT
+      escrow_code GETGLOB
+      HASHCU
+      escrow_code_hash GETGLOB
+      EQUAL
+      1000 THROWIFNOT
+      NEWC
+      s6 PUSH
+      STSLICER
+      s1 s(-1) PUXC
+      8 STU
+      s5 s(-1) PUXC
+      64 STU
+      s3 PUSH
+      STVARUINT16
+      s2 s(-1) PUXC
+      64 STU
+      ENDC
+      HASHCU
+      backend_pubkey GETGLOB
+      s1 s5 s0 XCHG3
+      CHKSIGNU
+      702 THROWIFNOT
+      used_salts_dict GETGLOB
+      s4 s(-1) PUXC
+      64 PUSHINT
+      DICTUGET
+      NULLSWAPIFNOT
+      5000 PUSHINT
+      s2 POP
+      0 EQINT
+      THROWANYIFNOT
+      NEWC
+      ENDC
+      CTOS
+      used_salts_dict GETGLOB
+      s5 s(-1) PUXC
+      64 PUSHINT
+      DICTUSET
+      used_salts_dict SETGLOB
+      150 PUSHINT
+      s0 s3 XCHG
+      1 EQINT
+      IF:<{
+        100 PUSHINT
+        s3 POP
+      }>
+      0 PUSHINT
+      s0 s0 s0 PUSH3
+      s0 s0 s0 PUSH3
+      DUP
+      NEWC
+      OVER
+      STVARUINT16
+      64 STU
+      16 STU
+      256 STU
+      64 STU
+      8 STU
+      32 STU
+      32 STU
+      1 STU
+      ENDC
+      0 PUSHINT
+      1 PUSHINT
+      NEWC
+      8 STU
+      s0 s7 XCHG2
+      STSLICER
+      s1 s6 XCHG
+      2 STU
+      treasury GETGLOB
+      STSLICER
+      s1 s4 XCHG
+      64 STU
+      s1 s4 XCHG
+      STREF
+      ENDC
+      0 PUSHINT
+      1 PUSHINT
+      escrow_code GETGLOB
+      s1 s2 PUSH2
+      NEWC
+      2 STU
+      1 STU
+      STREF
+      1 STU
+      s1 s2 XCHG
+      STREF
+      1 STU
+      ENDC
+      DUP
+      HASHCU
+      0 PUSHINT
+      DUP
+      2 PUSHINT
+      NEWC
+      2 STU
+      1 STU
+      8 STI
+      256 STU
+      ENDC
+      CTOS
+      0 PUSHINT
+      1 PUSHINT
+      s0 s1 PUSH2
+      16 PUSHINT
+      NEWC
+      6 STU
+      s5 PUSH
+      STSLICER
+      50000000 PUSHINT
+      STVARUINT16
+      105 STU
+      1 STU
+      1 STU
+      s1 s3 XCHG
+      STREF
+      s1 s2 XCHG
+      1 STU
+      ENDC
+      1 PUSHINT
+      SENDRAWMSG
+      backend_pubkey GETGLOB
+      3435973825 PUSHINT
+      NEWC
+      32 STU
+      s0 s5 XCHG2
+      STVARUINT16
+      s1 s3 XCHG
+      64 STU
+      16 STU
+      s1 s2 XCHG
+      256 STU
+      ENDC
+      0 PUSHINT
+      s0 s0 PUSH2
+      24 PUSHINT
+      NEWC
+      6 STU
+      s0 s5 XCHG2
+      STSLICER
+      OVER
+      STVARUINT16
+      s1 s4 XCHG
+      105 STU
+      s1 s3 XCHG
+      1 STU
+      s1 s2 XCHG
+      1 STU
+      SWAP
+      CTOS
+      STSLICER
+      ENDC
+      64 PUSHINT
+      SENDRAWMSG
+      save_data CALLDICT
+    }>
+    OVER
+    1347571536 PUSHINT
+    EQUAL
+    IFJMP:<{
+      NIP
+      SWAP
+      HASHSU
+      owner GETGLOB
+      HASHSU
+      EQUAL
+      2000 THROWIFNOT
+      LDREF
+      DROP
+      DUP
+      pending_code SETGLOB
+      HASHCU
+      pending_code_hash SETGLOB
+      NOW
+      86400 PUSHINT
+      ADD
+      upgrade_time SETGLOB
+      save_data CALLDICT
+    }>
+    DROP
+    1163412803 PUSHINT
+    EQUAL
+    IFJMP:<{
+      HASHSU
+      owner GETGLOB
+      HASHSU
+      EQUAL
+      2001 THROWIFNOT
+      pending_code_hash GETGLOB
+      0 NEQINT
+      2002 THROWIFNOT
+      upgrade_time GETGLOB
+      0 NEQINT
+      2003 THROWIFNOT
+      NOW
+      upgrade_time GETGLOB
+      GEQ
+      2004 THROWIFNOT
+      pending_code GETGLOB
+      escrow_code SETGLOB
+      pending_code_hash GETGLOB
+      escrow_code_hash SETGLOB
+      NEWC
+      ENDC
+      pending_code SETGLOB
+      0 PUSHINT
+      pending_code_hash SETGLOB
+      0 PUSHINT
+      upgrade_time SETGLOB
+      save_data CALLDICT
+    }>
+    DROP
+  }>
+  get_escrow_address PROC:<{
+    load_data CALLDICT
+    0 PUSHINT
+    s0 s0 s0 PUSH3
+    s0 s0 s0 PUSH3
+    DUP
+    NEWC
+    OVER
+    STVARUINT16
+    64 STU
+    16 STU
+    256 STU
+    64 STU
+    8 STU
+    32 STU
+    32 STU
+    1 STU
+    ENDC
+    0 PUSHINT
+    1 PUSHINT
+    NEWC
+    8 STU
+    s0 s4 XCHG2
+    STSLICER
+    s1 s3 XCHG
+    2 STU
+    treasury GETGLOB
+    STSLICER
+    64 STU
+    STREF
+    ENDC
+    0 PUSHINT
+    1 PUSHINT
+    escrow_code GETGLOB
+    s1 s2 PUSH2
+    NEWC
+    2 STU
+    1 STU
+    STREF
+    1 STU
+    s1 s2 XCHG
+    STREF
+    1 STU
+    ENDC
+    HASHCU
+    0 PUSHINT
+    DUP
+    2 PUSHINT
+    NEWC
+    2 STU
+    1 STU
+    8 STI
+    256 STU
+    ENDC
+    CTOS
+  }>
+  get_upgrade_status PROC:<{
+    load_data CALLDICT
+    pending_code_hash GETGLOB
+    upgrade_time GETGLOB
+  }>
+}END>c

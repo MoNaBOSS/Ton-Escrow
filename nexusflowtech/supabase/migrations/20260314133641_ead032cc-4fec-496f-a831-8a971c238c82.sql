@@ -1,0 +1,1 @@
+ALTER TABLE public.goodies_oauth_states ADD COLUMN is_tma boolean NOT NULL DEFAULT false;

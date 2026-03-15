@@ -1,0 +1,2 @@
+ALTER TABLE public.cached_assets DROP CONSTRAINT cached_assets_asset_type_check;
+ALTER TABLE public.cached_assets ADD CONSTRAINT cached_assets_asset_type_check CHECK (asset_type = ANY (ARRAY['nft'::text, 'coin'::text, 'ton'::text]));

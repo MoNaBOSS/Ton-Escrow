@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="diamondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer diamond -->
+  <rect x="48" y="48" width="160" height="160" rx="24" ry="24" transform="rotate(45 128 128)" fill="url(#diamondGrad)"/>
+  <!-- Inner cutout for border effect -->
+  <rect x="60" y="60" width="136" height="136" rx="18" ry="18" transform="rotate(45 128 128)" fill="#0a0a1a"/>
+  <!-- N character -->
+  <text x="128" y="142" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="96" fill="url(#diamondGrad)">N</text>
+</svg>

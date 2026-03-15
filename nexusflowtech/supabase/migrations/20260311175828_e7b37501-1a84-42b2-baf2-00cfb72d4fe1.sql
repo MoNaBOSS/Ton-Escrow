@@ -1,0 +1,1 @@
+ALTER TABLE goodies_oauth_states ADD COLUMN redirect_uri text;

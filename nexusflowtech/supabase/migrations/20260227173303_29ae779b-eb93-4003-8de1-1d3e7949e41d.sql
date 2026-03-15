@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN has_teddie_ultimate boolean NOT NULL DEFAULT false;
